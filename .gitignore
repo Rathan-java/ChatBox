@@ -7,7 +7,29 @@ npm-debug.log*
 *.log
 .vscode
 .idea
+.claude/
 
 frontend/node_modules
 frontend/dist
 backend/node_modules
+
+# Mobile (Flutter) — extra safety on top of mobile/.gitignore
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/build-apk.log
+mobile_staging/
+
+# Personal notes (contain debug-keystore SHA-1, gotcha logs)
+chatbox-mobile-notes.md
+chatbox-deployment.md
+
+# Secrets — anything with "sec" in the name, plus common secret-file patterns
+*sec*.txt
+*secret*
+*.pem
+*.jks
+*.keystore
+google-services.json
+
