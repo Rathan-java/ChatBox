@@ -25,6 +25,35 @@ class _ChatsScreenState extends State<ChatsScreen> {
     });
   }
 
+  Future<void> _confirmDelete(BuildContext ctx, String id, String name) async {
+    final ok = await showDialog<bool>(
+      context: ctx,
+      builder: (d) => AlertDialog(
+        title: Text('Delete chat with $name?'),
+        content: const Text(
+          'This conversation will be removed from your list. It will reappear automatically if either of you sends a new message.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ctx.read<ChatsProvider>().deleteConversation(id);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        SnackBar(content: Text('Failed to delete: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final chats = context.watch<ChatsProvider>();
@@ -108,6 +137,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           );
                           if (mounted) context.read<ChatsProvider>().refresh();
                         },
+                        onLongPress: () => _confirmDelete(context, c.id, c.other.displayName),
                       );
                     },
                   ),

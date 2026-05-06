@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { api } from '../api/client.js';
 import { getSocket } from '../api/socket.js';
 import TopBar from '../components/TopBar.jsx';
@@ -10,6 +10,7 @@ import { formatRelative } from '../utils/format.js';
 export default function Chats() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState('');
   const navigate = useNavigate();
 
   const load = useCallback(async () => {
@@ -33,6 +34,21 @@ export default function Chats() {
     socket.on('conversation:bump', onBump);
     return () => socket.off('conversation:bump', onBump);
   }, [load]);
+
+  async function deleteChat(c, e) {
+    e?.stopPropagation();
+    if (busyId) return;
+    if (!confirm(`Delete chat with ${c.other.displayName}? It will reappear if either of you sends a new message.`)) return;
+    setBusyId(c._id);
+    try {
+      await api.delete(`/api/conversations/${c._id}`);
+      setItems((prev) => prev.filter((x) => x._id !== c._id));
+    } catch (err) {
+      alert(err?.response?.data?.error || 'Failed to delete chat');
+    } finally {
+      setBusyId('');
+    }
+  }
 
   return (
     <main className="page">
@@ -73,6 +89,16 @@ export default function Chats() {
                     {c.unread > 0 ? <span className="badge">{c.unread}</span> : null}
                   </div>
                 </div>
+                <button
+                  className="icon-btn"
+                  onClick={(e) => deleteChat(c, e)}
+                  disabled={busyId === c._id}
+                  aria-label="Delete chat"
+                  title="Delete chat"
+                  style={{ marginLeft: 8 }}
+                >
+                  <Trash2 size={18} />
+                </button>
               </li>
             ))}
           </ul>

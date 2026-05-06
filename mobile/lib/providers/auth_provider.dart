@@ -70,8 +70,8 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateProfile({String? displayName, String? bio}) async {
-    final u = await api.updateMe(displayName: displayName, bio: bio);
+  Future<void> updateProfile({String? displayName, String? bio, String? avatarUrl}) async {
+    final u = await api.updateMe(displayName: displayName, bio: bio, avatarUrl: avatarUrl);
     _user = AppUser.fromJson(u);
     notifyListeners();
   }

@@ -7,7 +7,8 @@ import 'avatar.dart';
 class ConversationTile extends StatelessWidget {
   final Conversation c;
   final VoidCallback onTap;
-  const ConversationTile({super.key, required this.c, required this.onTap});
+  final VoidCallback? onLongPress;
+  const ConversationTile({super.key, required this.c, required this.onTap, this.onLongPress});
 
   String _relative(DateTime d) {
     final now = DateTime.now();
@@ -24,6 +25,7 @@ class ConversationTile extends StatelessWidget {
     final last = c.lastMessage;
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(

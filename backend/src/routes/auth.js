@@ -35,11 +35,10 @@ router.post('/google', async (req, res, next) => {
         displayName: payload.name || payload.email,
       });
     } else {
+      // Note: avatarUrl is intentionally NOT overwritten from Google on subsequent
+      // logins, so a user-uploaded photo persists. Only the legal `name` field
+      // tracks Google.
       let dirty = false;
-      if (payload.picture && payload.picture !== user.avatarUrl) {
-        user.avatarUrl = payload.picture;
-        dirty = true;
-      }
       if (payload.name && payload.name !== user.name) {
         user.name = payload.name;
         dirty = true;
@@ -60,13 +59,22 @@ router.get('/me', requireAuth, (req, res) => {
 
 router.patch('/me', requireAuth, async (req, res, next) => {
   try {
-    const { displayName, bio } = req.body || {};
+    const { displayName, bio, avatarUrl } = req.body || {};
     if (typeof displayName === 'string') {
       const v = displayName.trim().slice(0, 40);
       req.user.displayName = v || req.user.name;
     }
     if (typeof bio === 'string') {
       req.user.bio = bio.trim().slice(0, 200);
+    }
+    if (typeof avatarUrl === 'string') {
+      const v = avatarUrl.trim();
+      if (v && !/^https:\/\//i.test(v)) {
+        const e = new Error('avatarUrl must be an HTTPS URL');
+        e.status = 400;
+        throw e;
+      }
+      req.user.avatarUrl = v;
     }
     await req.user.save();
     res.json({ user: req.user.toPublic() });

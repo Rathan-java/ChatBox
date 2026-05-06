@@ -61,10 +61,11 @@ class ApiService {
     return Map<String, dynamic>.from(r.data['user']);
   }
 
-  Future<Map<String, dynamic>> updateMe({String? displayName, String? bio}) async {
+  Future<Map<String, dynamic>> updateMe({String? displayName, String? bio, String? avatarUrl}) async {
     final r = await dio.patch('/api/auth/me', data: {
       if (displayName != null) 'displayName': displayName,
       if (bio != null) 'bio': bio,
+      if (avatarUrl != null) 'avatarUrl': avatarUrl,
     });
     return Map<String, dynamic>.from(r.data['user']);
   }
@@ -89,6 +90,14 @@ class ApiService {
   Future<Map<String, dynamic>> conversation(String id) async {
     final r = await dio.get('/api/conversations/$id');
     return Map<String, dynamic>.from(r.data['conversation']);
+  }
+
+  Future<void> deleteConversation(String id) async {
+    await dio.delete('/api/conversations/$id');
+  }
+
+  Future<void> deleteMessage(String convoId, String messageId) async {
+    await dio.delete('/api/conversations/$convoId/messages/$messageId');
   }
 
   // ==== Messages ====

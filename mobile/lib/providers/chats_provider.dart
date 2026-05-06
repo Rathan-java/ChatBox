@@ -29,6 +29,12 @@ class ChatsProvider extends ChangeNotifier {
     super.dispose();
   }
 
+  Future<void> deleteConversation(String id) async {
+    await api.deleteConversation(id);
+    _items = _items.where((c) => c.id != id).toList();
+    notifyListeners();
+  }
+
   Future<void> refresh() async {
     _loading = true;
     _error = null;

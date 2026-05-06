@@ -35,6 +35,16 @@ router.get('/', requireAuth, async (req, res, next) => {
       const other = c.participants.find((p) => String(p._id) !== String(myId));
       if (!other) continue;
       if (hidersOfMe.has(String(other._id))) continue;
+
+      // Soft-delete (hidden by me): hide the conversation only as long as nothing
+      // newer than the hide timestamp has happened. Any subsequent message brings
+      // it back automatically (POST /messages also clears hiddenFor).
+      const hiddenAt = c.hiddenFor && c.hiddenFor[String(myId)];
+      if (hiddenAt) {
+        const lastAt = c.lastMessage && c.lastMessage.at ? new Date(c.lastMessage.at) : null;
+        if (!lastAt || lastAt <= new Date(hiddenAt)) continue;
+      }
+
       const lastReadAt = c.lastReadAt && c.lastReadAt[String(myId)];
       let unread = 0;
       if (c.lastMessage && c.lastMessage.at) {
@@ -43,6 +53,7 @@ router.get('/', requireAuth, async (req, res, next) => {
           conversationId: c._id,
           senderId: { $ne: myId },
           createdAt: { $gt: since },
+          deletedAt: null,
         });
       }
       visible.push({
@@ -165,6 +176,34 @@ router.get('/:id', requireAuth, async (req, res, next) => {
         updatedAt: convo.updatedAt,
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', requireAuth, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      const e = new Error('Invalid conversation id');
+      e.status = 400;
+      throw e;
+    }
+    const convo = await Conversation.findById(id);
+    if (!convo) {
+      const e = new Error('Conversation not found');
+      e.status = 404;
+      throw e;
+    }
+    if (!convo.participants.some((p) => String(p) === String(req.userId))) {
+      const e = new Error('Forbidden');
+      e.status = 403;
+      throw e;
+    }
+    convo.hiddenFor.set(String(req.userId), new Date());
+    convo.markModified('hiddenFor');
+    await convo.save();
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

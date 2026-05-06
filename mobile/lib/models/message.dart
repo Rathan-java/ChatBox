@@ -10,6 +10,7 @@ class Message {
   final int? durationMs;
   final DateTime createdAt;
   final DateTime? readAt;
+  final DateTime? deletedAt;
 
   Message({
     required this.id,
@@ -23,7 +24,10 @@ class Message {
     required this.durationMs,
     required this.createdAt,
     required this.readAt,
+    required this.deletedAt,
   });
+
+  bool get isDeleted => deletedAt != null;
 
   factory Message.fromJson(Map<String, dynamic> j) {
     DateTime? parseDate(dynamic v) {
@@ -43,20 +47,23 @@ class Message {
       durationMs: (j['durationMs'] is int) ? j['durationMs'] as int : null,
       createdAt: parseDate(j['createdAt']) ?? DateTime.now(),
       readAt: parseDate(j['readAt']),
+      deletedAt: parseDate(j['deletedAt']),
     );
   }
 
-  Message copyWith({DateTime? readAt}) => Message(
+  Message copyWith({DateTime? readAt, DateTime? deletedAt, String? text, String? mediaUrl}) =>
+      Message(
         id: id,
         conversationId: conversationId,
         senderId: senderId,
         type: type,
-        text: text,
-        mediaUrl: mediaUrl,
+        text: text ?? this.text,
+        mediaUrl: mediaUrl ?? this.mediaUrl,
         mediaWidth: mediaWidth,
         mediaHeight: mediaHeight,
         durationMs: durationMs,
         createdAt: createdAt,
         readAt: readAt ?? this.readAt,
+        deletedAt: deletedAt ?? this.deletedAt,
       );
 }

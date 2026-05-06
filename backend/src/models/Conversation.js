@@ -20,6 +20,11 @@ const conversationSchema = new mongoose.Schema(
       of: Date,
       default: () => new Map(),
     },
+    hiddenFor: {
+      type: Map,
+      of: Date,
+      default: () => new Map(),
+    },
   },
   { timestamps: { createdAt: 'createdAt', updatedAt: 'updatedAt' } }
 );

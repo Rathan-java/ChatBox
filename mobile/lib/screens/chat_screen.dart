@@ -34,6 +34,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final void Function(dynamic) _onRead;
   late final void Function(dynamic) _onTyping;
   late final void Function(dynamic) _onPresence;
+  late final void Function(dynamic) _onDeleted;
 
   @override
   void initState() {
@@ -81,10 +82,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       }
     };
 
+    _onDeleted = (data) {
+      if (data['conversationId'].toString() != widget.conversationId) return;
+      final messageId = data['messageId'].toString();
+      final at = DateTime.tryParse(data['at'].toString())?.toLocal();
+      setState(() {
+        for (var i = 0; i < _messages.length; i++) {
+          if (_messages[i].id == messageId) {
+            _messages[i] = _messages[i].copyWith(
+              deletedAt: at ?? DateTime.now(),
+              text: '',
+              mediaUrl: '',
+            );
+          }
+        }
+      });
+    };
+
     _socket.on('message:new', _onNew);
     _socket.on('message:read', _onRead);
     _socket.on('typing', _onTyping);
     _socket.on('user:online', _onPresence);
+    _socket.on('message:deleted', _onDeleted);
     _socket.joinConversation(widget.conversationId);
 
     _scrollCtrl.addListener(() {
@@ -101,6 +120,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _socket.off('message:read', _onRead);
     _socket.off('typing', _onTyping);
     _socket.off('user:online', _onPresence);
+    _socket.off('message:deleted', _onDeleted);
     _socket.leaveConversation(widget.conversationId);
     _scrollCtrl.dispose();
     super.dispose();
@@ -202,6 +222,46 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _emitTyping(bool isTyping) {
     _socket.typing(widget.conversationId, isTyping);
+  }
+
+  Future<void> _confirmDeleteMessage(Message m) async {
+    if (m.senderId != _myId || m.isDeleted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Delete message?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await _api.deleteMessage(widget.conversationId, m.id);
+      // Optimistic update; the server will also broadcast via socket.
+      setState(() {
+        for (var i = 0; i < _messages.length; i++) {
+          if (_messages[i].id == m.id) {
+            _messages[i] = _messages[i].copyWith(
+              deletedAt: DateTime.now(),
+              text: '',
+              mediaUrl: '',
+            );
+          }
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete: $e')),
+      );
+    }
   }
 
   Future<void> _toggleBlock() async {
@@ -307,7 +367,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       }
                       final idx = _loadingOlder ? i - 1 : i;
                       final m = _messages[idx];
-                      return MessageBubble(msg: m, mine: m.senderId == _myId);
+                      final mine = m.senderId == _myId;
+                      return MessageBubble(
+                        msg: m,
+                        mine: mine,
+                        onLongPress: mine ? () => _confirmDeleteMessage(m) : null,
+                      );
                     },
                   ),
           ),

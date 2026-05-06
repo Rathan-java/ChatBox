@@ -16,6 +16,7 @@ const messageSchema = new mongoose.Schema(
     mediaHeight: { type: Number, default: null },
     durationMs: { type: Number, default: null },
     readAt: { type: Date, default: null },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: { createdAt: 'createdAt', updatedAt: false } }
 );

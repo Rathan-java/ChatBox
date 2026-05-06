@@ -8,7 +8,8 @@ import '../theme/app_theme.dart';
 class MessageBubble extends StatelessWidget {
   final Message msg;
   final bool mine;
-  const MessageBubble({super.key, required this.msg, required this.mine});
+  final VoidCallback? onLongPress;
+  const MessageBubble({super.key, required this.msg, required this.mine, this.onLongPress});
 
   @override
   Widget build(BuildContext context) {
@@ -28,60 +29,74 @@ class MessageBubble extends StatelessWidget {
             bottomLeft: Radius.circular(4),
           );
 
+    final deleted = msg.isDeleted;
+
     return Align(
       alignment: align,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 320),
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: radius,
-            boxShadow: const [
-              BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2)),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (msg.type == 'text')
-                Text(msg.text, style: const TextStyle(fontSize: 15))
-              else if (msg.type == 'image')
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: CachedNetworkImage(
-                    imageUrl: msg.mediaUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => const SizedBox(
-                      height: 200,
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                    errorWidget: (_, __, ___) => const Icon(Icons.broken_image),
-                  ),
-                )
-              else if (msg.type == 'video')
-                _VideoView(url: msg.mediaUrl),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+        child: GestureDetector(
+          onLongPress: deleted ? null : onLongPress,
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: radius,
+              boxShadow: const [
+                BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2)),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (deleted)
                   Text(
-                    DateFormat.Hm().format(msg.createdAt.toLocal()),
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                  ),
-                  if (mine) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.done_all,
-                      size: 14,
-                      color: msg.readAt != null ? AppTheme.primary : Colors.grey,
+                    'This message was deleted',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontStyle: FontStyle.italic,
+                      color: Colors.grey.shade600,
                     ),
+                  )
+                else if (msg.type == 'text')
+                  Text(msg.text, style: const TextStyle(fontSize: 15))
+                else if (msg.type == 'image')
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: CachedNetworkImage(
+                      imageUrl: msg.mediaUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => const SizedBox(
+                        height: 200,
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                      errorWidget: (_, __, ___) => const Icon(Icons.broken_image),
+                    ),
+                  )
+                else if (msg.type == 'video')
+                  _VideoView(url: msg.mediaUrl),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      DateFormat.Hm().format(msg.createdAt.toLocal()),
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    ),
+                    if (mine && !deleted) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.done_all,
+                        size: 14,
+                        color: msg.readAt != null ? AppTheme.primary : Colors.grey,
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

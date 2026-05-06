@@ -110,11 +110,22 @@ export default function Chat() {
         setPeerOnline(Boolean(online));
       }
     };
+    const onDeleted = ({ conversationId, messageId, at }) => {
+      if (String(conversationId) !== String(id)) return;
+      setMessages((prev) =>
+        prev.map((m) =>
+          String(m._id) === String(messageId)
+            ? { ...m, deletedAt: at, text: '', mediaUrl: '' }
+            : m
+        )
+      );
+    };
 
     socket.on('message:new', onNew);
     socket.on('message:read', onRead);
     socket.on('typing', onTyping);
     socket.on('user:online', onPresence);
+    socket.on('message:deleted', onDeleted);
 
     return () => {
       socket.emit('conversation:leave', { conversationId: id });
@@ -122,6 +133,7 @@ export default function Chat() {
       socket.off('message:read', onRead);
       socket.off('typing', onTyping);
       socket.off('user:online', onPresence);
+      socket.off('message:deleted', onDeleted);
     };
   }, [id, user, convo?.other?._id]);
 
@@ -178,6 +190,23 @@ export default function Chat() {
     const socket = getSocket();
     if (!socket) return;
     socket.emit('typing', { conversationId: id, isTyping });
+  }
+
+  async function deleteMessage(msg) {
+    if (!confirm('Delete this message? This cannot be undone.')) return;
+    try {
+      await api.delete(`/api/conversations/${id}/messages/${msg._id}`);
+      // Optimistically mark deleted; server will also broadcast via socket.
+      setMessages((prev) =>
+        prev.map((m) =>
+          String(m._id) === String(msg._id)
+            ? { ...m, deletedAt: new Date().toISOString(), text: '', mediaUrl: '' }
+            : m
+        )
+      );
+    } catch (err) {
+      alert(err?.response?.data?.error || 'Failed to delete message');
+    }
   }
 
   async function toggleBlock() {
@@ -253,6 +282,7 @@ export default function Chat() {
             msg={m}
             mine={String(m.senderId) === String(user._id)}
             showStatus
+            onDelete={deleteMessage}
           />
         ))}
         {peerTyping ? (
